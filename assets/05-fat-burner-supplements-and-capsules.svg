@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><rect width="240" height="160" fill="#eef2fb"/><ellipse cx="120" cy="140" rx="94" ry="8" fill="#dde5f5"/>
+    <rect x="26" y="52" width="52" height="74" rx="8" fill="#ffffff" stroke="#0d2949" stroke-width="2"/>
+    <rect x="32" y="39" width="40" height="14" rx="3" fill="#0077b6"/>
+    <rect x="34" y="76" width="36" height="18" rx="2" fill="#00a8e2" opacity="0.25"/>
+    <rect x="96" y="62" width="44" height="64" rx="8" fill="#ffffff" stroke="#0d2949" stroke-width="2"/>
+    <rect x="102" y="49" width="32" height="13" rx="3" fill="#f5a41c"/>
+    <circle cx="118" cy="96" r="12" fill="#f5a41c" opacity="0.35"/>
+    <g transform="rotate(-25 172 70)"><rect x="149" y="60" width="46" height="20" rx="10" fill="#ffffff" stroke="#0d2949" stroke-width="2"/><path d="M172 60h10a10 10 0 0 1 0 20h-10Z" fill="#0077b6"/></g>
+    <g transform="rotate(18 176 110)"><rect x="153" y="100" width="46" height="20" rx="10" fill="#ffffff" stroke="#0d2949" stroke-width="2"/><path d="M176 100h10a10 10 0 0 1 0 20h-10Z" fill="#f5a41c"/></g>
+    <circle cx="72" cy="136" r="7" fill="#a9c6d8" stroke="#0d2949" stroke-width="2"/>
+    <circle cx="90" cy="140" r="5" fill="#f5a41c" stroke="#0d2949" stroke-width="2"/></svg>
