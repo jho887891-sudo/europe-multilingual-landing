@@ -1,4 +1,5 @@
 import { onRequestGet } from "./functions/api/geo.js";
+import { DurableObject } from "cloudflare:workers";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -246,9 +247,9 @@ export default {
   }
 };
 
-export class SiteSettings {
-  constructor(ctx) {
-    this.ctx = ctx;
+export class SiteSettings extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
   }
 
   async fetch(request) {
