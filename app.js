@@ -7,7 +7,7 @@
   const MULTILINGUAL_COUNTRIES = {BE:{allowed:["fr","nl"],fallback:"fr"},CH:{allowed:["de","fr","it"],fallback:"de"},LU:{allowed:["fr","de"],fallback:"fr"}};
   const loading = document.getElementById("app-loading");
   const site = document.getElementById("site");
-  const config = window.SITE_CONFIG || {};
+  let config = window.SITE_CONFIG || {};
   function browserLanguage(allowed=SUPPORTED){
     const prefs=Array.isArray(navigator.languages)&&navigator.languages.length?navigator.languages:[navigator.language||"en"];
     for(const p of prefs){const code=String(p).toLowerCase().split("-")[0];if(allowed.includes(code))return code;}return null;
@@ -31,6 +31,18 @@
     const year=document.getElementById("year");if(year)year.textContent=new Date().getFullYear();
   }
   function setupLanguageSelector(lang){const sel=document.getElementById("language-select");sel.innerHTML="";Object.entries(LANGUAGES).forEach(([code,label])=>{const o=document.createElement("option");o.value=code;o.textContent=label;o.selected=code===lang;sel.appendChild(o);});sel.addEventListener("change",()=>{if(SUPPORTED.includes(sel.value))goToLanguage(sel.value);});}
+  async function loadPublicConfig(){
+    try{
+      const response=await fetch("/api/public-config",{cache:"no-store",credentials:"same-origin"});
+      if(!response.ok)return;
+      const data=await response.json();
+      if(Array.isArray(data.whatsappNumbers)){
+        config={...config,whatsappNumbers:data.whatsappNumbers};
+      }
+    }catch(error){
+      console.warn("Could not load live WhatsApp settings; using local fallback.",error);
+    }
+  }
   function setupWhatsApp(dict) {
     const configured = Array.isArray(config.whatsappNumbers)
       ? config.whatsappNumbers
@@ -87,6 +99,6 @@
     });
   }
 
-  async function init(){let lang=currentLanguage();if(!lang&&!isLocalPreview()){const country=await getVisitorCountry();goToLanguage(resolveLanguage(country));return;}lang=lang||"en";try{const dict=await loadLanguage(lang);applyTranslations(dict,lang);setupLanguageSelector(lang);setupWhatsApp(dict);setupCommentActions(lang);site.hidden=false;loading.hidden=true;}catch(err){console.error(err);if(lang!=="en"){goToLanguage("en");return;}loading.textContent="The page could not be loaded. Please refresh and try again.";}}
+  async function init(){let lang=currentLanguage();if(!lang&&!isLocalPreview()){const country=await getVisitorCountry();goToLanguage(resolveLanguage(country));return;}lang=lang||"en";try{const dict=await loadLanguage(lang);await loadPublicConfig();applyTranslations(dict,lang);setupLanguageSelector(lang);setupWhatsApp(dict);setupCommentActions(lang);site.hidden=false;loading.hidden=true;}catch(err){console.error(err);if(lang!=="en"){goToLanguage("en");return;}loading.textContent="The page could not be loaded. Please refresh and try again.";}}
   init();
 })();
