@@ -1,5 +1,11 @@
-/* Set the site brand and WhatsApp number before publishing. */
+/* Fill the WhatsApp slots with international numbers, including the country code. */
 window.SITE_CONFIG = {
   brandName: "Le Journal",
-  whatsappNumber: ""
+  whatsappNumbers: [
+    "", // 1
+    "", // 2
+    "", // 3
+    "", // 4
+    ""  // 5
+  ]
 };

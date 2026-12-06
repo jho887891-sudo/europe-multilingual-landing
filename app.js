@@ -31,7 +31,45 @@
     const year=document.getElementById("year");if(year)year.textContent=new Date().getFullYear();
   }
   function setupLanguageSelector(lang){const sel=document.getElementById("language-select");sel.innerHTML="";Object.entries(LANGUAGES).forEach(([code,label])=>{const o=document.createElement("option");o.value=code;o.textContent=label;o.selected=code===lang;sel.appendChild(o);});sel.addEventListener("change",()=>{if(SUPPORTED.includes(sel.value))goToLanguage(sel.value);});}
-  function setupWhatsApp(dict){const digits=String(config.whatsappNumber||"").replace(/\D/g,"");const valid=/^\d{8,15}$/.test(digits);document.querySelectorAll(".whatsapp-link").forEach(link=>{if(valid){link.href=`https://wa.me/${digits}?text=${encodeURIComponent(dict.whatsappMessage||"Hello")}`;link.target="_blank";link.rel="noopener noreferrer";link.removeAttribute("aria-disabled");link.classList.remove("whatsapp-unconfigured");}else{link.href="#contact";link.setAttribute("aria-disabled","true");link.classList.add("whatsapp-unconfigured");link.addEventListener("click",e=>{e.preventDefault();window.alert(dict.whatsappSetupHint||"Add your WhatsApp number in config.js.");});}});}
+  function setupWhatsApp(dict) {
+    const configured = Array.isArray(config.whatsappNumbers)
+      ? config.whatsappNumbers
+      : [config.whatsappNumber];
+    const numbers = [...new Set(configured
+      .map(value => String(value ?? "").trim())
+      .filter(value => /^\+?[\d\s().-]+$/.test(value))
+      .map(value => value.replace(/\D/g, ""))
+      .filter(value => /^[1-9]\d{7,14}$/.test(value)))];
+    const message = encodeURIComponent(dict.whatsappMessage || "Hello");
+    const chatUrl = number => `https://wa.me/${number}?text=${message}`;
+
+    document.querySelectorAll(".whatsapp-link").forEach(link => {
+      if (!numbers.length) {
+        link.href = "#contact";
+        link.setAttribute("aria-disabled", "true");
+        link.classList.add("whatsapp-unconfigured");
+        link.addEventListener("click", event => {
+          event.preventDefault();
+          window.alert(dict.whatsappSetupHint || "Add a WhatsApp number in config.js.");
+        });
+        return;
+      }
+
+      link.href = chatUrl(numbers[0]);
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.removeAttribute("aria-disabled");
+      link.classList.remove("whatsapp-unconfigured");
+
+      const chooseNumber = () => {
+        link.href = chatUrl(numbers[Math.floor(Math.random() * numbers.length)]);
+      };
+      link.addEventListener("click", chooseNumber);
+      link.addEventListener("auxclick", event => {
+        if (event.button === 1) chooseNumber();
+      });
+    });
+  }
   async function loadLanguage(lang){const r=await fetch(`/locales/${lang}.json`,{cache:"no-cache"});if(!r.ok)throw new Error(`Could not load locale: ${lang}`);return r.json();}
 
   function setupCommentActions(lang){

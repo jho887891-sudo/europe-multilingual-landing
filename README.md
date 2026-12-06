@@ -9,7 +9,7 @@
 Deploy the contents of this folder as the Pages project root. The `/functions/api/geo.js` function reads the country code from Cloudflare's request metadata. `_redirects` routes language prefixes to the same app shell.
 
 ## Configuration
-Edit `config.js`: set `brandName` and the WhatsApp phone number in international format (digits only, including country code).
+In `config.js`, set `brandName` and fill up to five `whatsappNumbers` slots with international numbers including their country codes. Leave unused slots empty. Each click on a WhatsApp button randomly selects one of the distinct numbers that pass the format check.
 
 ## V2.4 changes
 - Added the supplied eight-year weight-chart image to `assets/weight-history-chart.webp`.
