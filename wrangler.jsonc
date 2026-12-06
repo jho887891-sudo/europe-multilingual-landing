@@ -2,24 +2,10 @@
   "name": "story-journal",
   "main": "worker.mjs",
   "compatibility_date": "2026-12-05",
-  "durable_objects": {
-    "bindings": [
-      {
-        "name": "SETTINGS",
-        "class_name": "SiteSettings"
-      }
-    ]
-  },
-  "exports": {
-    "SiteSettings": {
-      "type": "durable-object",
-      "storage": "sqlite"
-    }
-  },
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"],
+    "run_worker_first": ["/api/geo"],
     "not_found_handling": "single-page-application"
   }
 }
