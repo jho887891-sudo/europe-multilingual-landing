@@ -249,6 +249,8 @@
           passwordInput.value = "";
           await showDashboard();
         } catch (error) {
+          loginPanel.hidden = false;
+          dashboard.hidden = true;
           showMessage(loginMessage, error.message, "error");
         } finally {
           loginButton.disabled = false;
