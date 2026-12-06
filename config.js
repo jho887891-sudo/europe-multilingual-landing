@@ -1,11 +1,4 @@
-/* Fill the WhatsApp slots with international numbers, including the country code. */
+/* Fallback display brand when the public configuration is unavailable. */
 window.SITE_CONFIG = {
-  brandName: "Le Journal",
-  whatsappNumbers: [
-    "", // 1
-    "", // 2
-    "", // 3
-    "", // 4
-    ""  // 5
-  ]
+  brandName: "Le Journal"
 };

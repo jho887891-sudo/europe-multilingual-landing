@@ -8,6 +8,8 @@
   const loading = document.getElementById("app-loading");
   const site = document.getElementById("site");
   const config = window.SITE_CONFIG || {};
+  const publicConfigUrl = "https://site-config-manager.wellness-stories.workers.dev/api/public-config";
+  const publicConfigTimeoutMs = 4000;
   function browserLanguage(allowed=SUPPORTED){
     const prefs=Array.isArray(navigator.languages)&&navigator.languages.length?navigator.languages:[navigator.language||"en"];
     for(const p of prefs){const code=String(p).toLowerCase().split("-")[0];if(allowed.includes(code))return code;}return null;
@@ -21,27 +23,59 @@
   function isLocalPreview(){return ["localhost","127.0.0.1","::1"].includes(location.hostname);}
   function currentLanguage(){if(isLocalPreview()){const q=new URLSearchParams(location.search).get("lang");return SUPPORTED.includes(q)?q:"en";}const first=location.pathname.split("/").filter(Boolean)[0]||"";return SUPPORTED.includes(first)?first:null;}
   function goToLanguage(lang){if(isLocalPreview()){const u=new URL(location.href);u.searchParams.set("lang",lang);location.assign(u.toString());return;}location.replace(`/${lang}/`);}
-  function applyTranslations(dict,lang){
-    document.documentElement.lang=lang;document.title=dict.pageTitle||"A personal story | Sponsored content";
+  async function loadSiteConfig() {
+    const fallback = {
+      brandName: config.brandName || "Le Journal",
+      whatsappNumbers: []
+    };
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), publicConfigTimeoutMs);
+    try {
+      const response = await fetch(publicConfigUrl, {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        credentials: "omit",
+        signal: controller.signal
+      });
+      if (!response.ok) return fallback;
+      const data = await response.json();
+      const brandName = typeof data?.brandName === "string" ? data.brandName.trim() : "";
+      const configured = Array.isArray(data?.whatsappNumbers) ? data.whatsappNumbers : [];
+      const whatsappNumbers = [...new Set(configured
+        .filter(value => typeof value === "string")
+        .map(value => value.trim())
+        .filter(value => /^\+?[\d\s().-]+$/.test(value))
+        .map(value => value.replace(/\D/g, ""))
+        .filter(value => /^[1-9]\d{7,14}$/.test(value)))];
+      return { brandName: brandName || fallback.brandName, whatsappNumbers };
+    } catch {
+      return fallback;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  function applyTranslations(dict,lang,brand){
+    document.documentElement.lang=lang;
+    const pageTitle = dict.pageTitle || "A personal story | Sponsored content";
+    document.title = `${pageTitle} | ${brand}`;
     const meta=document.querySelector('meta[name="description"]');if(meta&&dict.metaDescription)meta.content=dict.metaDescription;
     document.querySelectorAll("[data-i18n]").forEach(el=>{const key=el.getAttribute("data-i18n");if(Object.prototype.hasOwnProperty.call(dict,key))el.textContent=dict[key];});
-    const brand=String(config.brandName||"Your Brand Journal");
     ["brand-name","breadcrumb-brand","footer-brand-name","footer-brand-copy","byline-brand"].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=id==="byline-brand"?`${brand} · Sponsored content`:brand;});
     const date=document.getElementById("updated-date");if(date){const locale=lang==="pt"?"pt-PT":lang;date.textContent=new Intl.DateTimeFormat(locale,{day:"numeric",month:"short",year:"numeric"}).format(new Date());}
     const year=document.getElementById("year");if(year)year.textContent=new Date().getFullYear();
   }
   function setupLanguageSelector(lang){const sel=document.getElementById("language-select");sel.innerHTML="";Object.entries(LANGUAGES).forEach(([code,label])=>{const o=document.createElement("option");o.value=code;o.textContent=label;o.selected=code===lang;sel.appendChild(o);});sel.addEventListener("change",()=>{if(SUPPORTED.includes(sel.value))goToLanguage(sel.value);});}
-  function setupWhatsApp(dict) {
-    const configured = Array.isArray(config.whatsappNumbers)
-      ? config.whatsappNumbers
-      : [config.whatsappNumber];
-    const numbers = [...new Set(configured
-      .map(value => String(value ?? "").trim())
-      .filter(value => /^\+?[\d\s().-]+$/.test(value))
-      .map(value => value.replace(/\D/g, ""))
-      .filter(value => /^[1-9]\d{7,14}$/.test(value)))];
+  function setupWhatsApp(dict, numbers) {
     const message = encodeURIComponent(dict.whatsappMessage || "Hello");
     const chatUrl = number => `https://wa.me/${number}?text=${message}`;
+    let lastSelectedNumber;
+    function selectNumber() {
+      const candidates = numbers.length > 1
+        ? numbers.filter(number => number !== lastSelectedNumber)
+        : numbers;
+      lastSelectedNumber = candidates[Math.floor(Math.random() * candidates.length)];
+      return lastSelectedNumber;
+    }
 
     document.querySelectorAll(".whatsapp-link").forEach(link => {
       if (!numbers.length) {
@@ -50,7 +84,7 @@
         link.classList.add("whatsapp-unconfigured");
         link.addEventListener("click", event => {
           event.preventDefault();
-          window.alert(dict.whatsappSetupHint || "Add a WhatsApp number in config.js.");
+          window.alert(dict.whatsappSetupHint || "WhatsApp contact is temporarily unavailable.");
         });
         return;
       }
@@ -62,7 +96,7 @@
       link.classList.remove("whatsapp-unconfigured");
 
       const chooseNumber = () => {
-        link.href = chatUrl(numbers[Math.floor(Math.random() * numbers.length)]);
+        link.href = chatUrl(selectNumber());
       };
       link.addEventListener("click", chooseNumber);
       link.addEventListener("auxclick", event => {
@@ -87,6 +121,30 @@
     });
   }
 
-  async function init(){let lang=currentLanguage();if(!lang&&!isLocalPreview()){const country=await getVisitorCountry();goToLanguage(resolveLanguage(country));return;}lang=lang||"en";try{const dict=await loadLanguage(lang);applyTranslations(dict,lang);setupLanguageSelector(lang);setupWhatsApp(dict);setupCommentActions(lang);site.hidden=false;loading.hidden=true;}catch(err){console.error(err);if(lang!=="en"){goToLanguage("en");return;}loading.textContent="The page could not be loaded. Please refresh and try again.";}}
+  async function init() {
+    const lang = currentLanguage();
+    if (!lang) {
+      const country = await getVisitorCountry();
+      goToLanguage(resolveLanguage(country));
+      return;
+    }
+
+    try {
+      const [dict, siteConfig] = await Promise.all([loadLanguage(lang), loadSiteConfig()]);
+      applyTranslations(dict, lang, siteConfig.brandName);
+      setupLanguageSelector(lang);
+      setupWhatsApp(dict, siteConfig.whatsappNumbers);
+      setupCommentActions(lang);
+      site.hidden = false;
+      loading.hidden = true;
+    } catch (err) {
+      console.error(err);
+      if (lang !== "en") {
+        goToLanguage("en");
+        return;
+      }
+      loading.textContent = "The page could not be loaded. Please refresh and try again.";
+    }
+  }
   init();
 })();

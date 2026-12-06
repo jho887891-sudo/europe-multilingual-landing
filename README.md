@@ -9,7 +9,9 @@
 Deploy the contents of this folder as the Pages project root. The `/functions/api/geo.js` function reads the country code from Cloudflare's request metadata. `_redirects` routes language prefixes to the same app shell.
 
 ## Configuration
-In `config.js`, set `brandName` and fill up to five `whatsappNumbers` slots with international numbers including their country codes. Leave unused slots empty. Each click on a WhatsApp button randomly selects one of the distinct numbers that pass the format check.
+The page reads the brand and WhatsApp numbers from the separate [configuration manager's public API](https://site-config-manager.wellness-stories.workers.dev/api/public-config) on every load. Save changes in the manager and reload the landing page to see them. No landing-site rebuild is needed after a configuration update.
+
+`config.js` supplies the fallback brand. If the API is unavailable or returns no valid numbers, the WhatsApp buttons are disabled. When multiple numbers are available, each click picks a different number from the previous click on that page.
 
 ## V2.4 changes
 - Added the supplied eight-year weight-chart image to `assets/weight-history-chart.webp`.
